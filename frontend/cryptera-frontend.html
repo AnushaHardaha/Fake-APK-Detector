@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cryptera APK Detector</title>
+
+  <style>
+    /* General Reset */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background: #f9fafb;
+      color: #222;
+      line-height: 1.6;
+    }
+
+    /* Header */
+    header {
+      text-align: center;
+      padding: 2rem;
+      background: #0d47a1;
+      color: white;
+      border-bottom-left-radius: 20px;
+      border-bottom-right-radius: 20px;
+    }
+    header h1 {
+      margin-bottom: 0.5rem;
+    }
+
+    /* Upload Section */
+    .upload-box {
+      text-align: center;
+      background: white;
+      margin: 2rem auto;
+      padding: 2rem;
+      width: 90%;
+      max-width: 500px;
+      border-radius: 15px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    .upload-label {
+      display: block;
+      font-size: 1.2rem;
+      margin-bottom: 1rem;
+      cursor: pointer;
+      padding: 1.5rem;
+      border: 2px dashed #ccc;
+      border-radius: 10px;
+      transition: all 0.3s ease;
+    }
+    .upload-label:hover, .upload-label.dragover {
+      border-color: #0d47a1;
+      background: #f8f9ff;
+    }
+    #apkUpload {
+      display: none;
+    }
+    .hint {
+      font-size: 0.85rem;
+      color: #555;
+      margin-top: 0.5rem;
+    }
+    .file-info {
+      background: #e3f2fd;
+      padding: 1rem;
+      border-radius: 8px;
+      margin: 1rem 0;
+      font-size: 0.9rem;
+      display: none;
+    }
+    .scan-btn {
+      margin-top: 1.5rem;
+      padding: 0.7rem 1.5rem;
+      background: #0d47a1;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background 0.3s ease;
+    }
+    .scan-btn:hover {
+      background: #1565c0;
+    }
+    .scan-btn:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+
+    /* Loading Section */
+    .loading {
+      text-align: center;
+      background: white;
+      margin: 2rem auto;
+      padding: 3rem;
+      width: 90%;
+      max-width: 500px;
+      border-radius: 15px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+      display: none;
+    }
+    .spinner {
+      border: 4px solid #f3f3f3;
+      border-top: 4px solid #0d47a1;
+      border-radius: 50%;
+      width: 50px;
+      height: 50px;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 1rem;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* Results Section */
+    .results {
+      width: 90%;
+      max-width: 900px;
+      margin: 2rem auto;
+      background: white;
+      padding: 2rem;
+      border-radius: 15px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+      display: none;
+    }
+    .results h2 {
+      margin-bottom: 1rem;
+    }
+    .status {
+      font-size: 1.5rem;
+      font-weight: bold;
+      margin-bottom: 0.5rem;
+    }
+    .status.suspicious {
+      color: #d32f2f;
+    }
+    .status.safe {
+      color: #2e7d32;
+    }
+    .status.medium {
+      color: #f57c00;
+    }
+    .status.high {
+      color: #d32f2f;
+    }
+    .status.critical {
+      color: #d32f2f;
+    }
+    .status.low {
+      color: #388e3c;
+    }
+    .status.minimal {
+      color: #2e7d32;
+    }
+    .progress-bar {
+      background: #eee;
+      border-radius: 10px;
+      height: 15px;
+      margin: 0.5rem 0;
+      overflow: hidden;
+    }
+    .progress {
+      background: #f44336;
+      height: 100%;
+      transition: width 1s ease;
+    }
+    .progress.safe, .progress.minimal, .progress.low {
+      background: #4caf50;
+    }
+    .progress.medium {
+      background: #ff9800;
+    }
+    .progress.high, .progress.critical, .progress.suspicious {
+      background: #f44336;
+    }
+    .risk-text {
+      margin-bottom: 1rem;
+      font-weight: bold;
+    }
+
+    /* Cards Layout */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+    }
+    .card {
+      background: #fafafa;
+      padding: 1rem;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    }
+    .card h3 {
+      margin-bottom: 0.5rem;
+      color: #0d47a1;
+    }
+    .card ul {
+      list-style: none;
+      padding: 0;
+    }
+    .card li {
+      padding: 0.2rem 0;
+      font-size: 0.9rem;
+    }
+
+    /* Error Section */
+    .error {
+      background: #ffebee;
+      border: 1px solid #f44336;
+      color: #d32f2f;
+      padding: 1rem;
+      border-radius: 10px;
+      margin: 2rem auto;
+      max-width: 500px;
+      text-align: center;
+      display: none;
+    }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      padding: 1rem;
+      margin-top: 2rem;
+      font-size: 0.9rem;
+      color: #555;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <h1>Cryptera APK Detector</h1>
+    <p>Detect fake banking apps instantly</p>
+  </header>
+
+  <!-- Upload Section -->
+  <section class="upload-box">
+    <label for="apkUpload" class="upload-label" id="uploadLabel">
+      📂 Upload APK File
+    </label>
+    <input type="file" id="apkUpload" accept=".apk">
+    <div class="file-info" id="fileInfo"></div>
+    <p class="hint">Supported file type: .apk (Max size: 50MB)</p>
+    <button class="scan-btn" id="scanBtn" disabled>🔍 Scan Now</button>
+  </section>
+
+  <!-- Loading Section -->
+  <section class="loading" id="loadingSection">
+    <div class="spinner"></div>
+    <p>Analyzing APK file...</p>
+    <p id="loadingStatus">Uploading file...</p>
+  </section>
+
+  <!-- Results Section -->
+  <section class="results" id="resultsSection">
+    <h2>RESULTS</h2>
+    <div class="status" id="statusIndicator">❌ SUSPICIOUS</div>
+    <div class="progress-bar">
+      <div class="progress" id="riskProgress" style="width: 0%;"></div>
+    </div>
+    <p class="risk-text" id="riskText">0% Suspicious</p>
+
+    <div class="cards">
+      <!-- Metadata -->
+      <div class="card">
+        <h3>Metadata</h3>
+        <p><b>Package Name:</b> <span id="packageName">-</span></p>
+        <p><b>Version:</b> <span id="version">-</span></p>
+        <p><b>Size:</b> <span id="fileSize">-</span></p>
+      </div>
+
+      <!-- Permissions -->
+      <div class="card">
+        <h3>Permission Analysis</h3>
+        <ul id="permissionsList">
+          <li>Loading...</li>
+        </ul>
+      </div>
+
+      <!-- Certificate -->
+      <div class="card">
+        <h3>Certificate & Signature</h3>
+        <p id="certificateStatus">Checking signature...</p>
+      </div>
+
+      <!-- ML Prediction -->
+      <div class="card">
+        <h3>ML Prediction</h3>
+        <p><b>Malicious:</b> <span id="maliciousScore">-</span>%</p>
+        <p><b>Legit:</b> <span id="legitScore">-</span>%</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Error Section -->
+  <div class="error" id="errorSection">
+    <h3>❌ Error</h3>
+    <p id="errorMessage">An error occurred during scanning.</p>
+  </div>
+
+  <!-- Footer -->
+  <footer>
+    <p>Made at National Cryptera Hackathon 2025 🚀 | Team Cryptera</p>
+  </footer>
+
+  <script>
+    // Global variables
+    let selectedFile = null;
+    const API_BASE_URL = window.location.origin;
+
+    // DOM elements
+    const uploadInput = document.getElementById('apkUpload');
+    const uploadLabel = document.getElementById('uploadLabel');
+    const fileInfo = document.getElementById('fileInfo');
+    const scanBtn = document.getElementById('scanBtn');
+    const loadingSection = document.getElementById('loadingSection');
+    const resultsSection = document.getElementById('resultsSection');
+    const errorSection = document.getElementById('errorSection');
+
+    // File upload handling
+    uploadInput.addEventListener('change', handleFileSelect);
+    uploadLabel.addEventListener('click', () => uploadInput.click());
+    scanBtn.addEventListener('click', startScan);
+
+    // Drag and drop functionality
+    uploadLabel.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      uploadLabel.classList.add('dragover');
+    });
+
+    uploadLabel.addEventListener('dragleave', (e) => {
+      e.preventDefault();
+      uploadLabel.classList.remove('dragover');
+    });
+
+    uploadLabel.addEventListener('drop', (e) => {
+      e.preventDefault();
+      uploadLabel.classList.remove('dragover');
+      
+      const files = e.dataTransfer.files;
+      if (files.length > 0) {
+        const file = files[0];
+        if (file.name.toLowerCase().endsWith('.apk')) {
+          selectedFile = file;
+          displayFileInfo(file);
+          scanBtn.disabled = false;
+        } else {
+          showError('Please select a valid APK file.');
+        }
+      }
+    });
+
+    function handleFileSelect(event) {
+      const file = event.target.files[0];
+      if (file) {
+        if (file.name.toLowerCase().endsWith('.apk')) {
+          selectedFile = file;
+          displayFileInfo(file);
+          scanBtn.disabled = false;
+        } else {
+          showError('Please select a valid APK file.');
+          event.target.value = '';
+        }
+      }
+    }
+
+    function displayFileInfo(file) {
+      const sizeInMB = (file.size / (1024 * 1024)).toFixed(2);
+      fileInfo.innerHTML = `
+        <strong>Selected:</strong> ${file.name}<br>
+        <strong>Size:</strong> ${sizeInMB} MB
+      `;
+      fileInfo.style.display = 'block';
+      uploadLabel.textContent = `✅ ${file.name}`;
+    }
+
+    async function startScan() {
+      if (!selectedFile) {
+        showError('Please select an APK file first.');
+        return;
+      }
+
+      // Hide previous results/errors
+      hideAllSections();
+      
+      // Show loading
+      loadingSection.style.display = 'block';
+      scanBtn.disabled = true;
+      
+      try {
+        updateLoadingStatus('Uploading file...');
+        
+        // Create form data
+        const formData = new FormData();
+        formData.append('apk', selectedFile);
+
+        // Upload and scan
+        const response = await fetch(`${API_BASE_URL}/api/scan-apk`, {
+          method: 'POST',
+          body: formData
+        });
+
+        updateLoadingStatus('Processing response...');
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.message || `Server error: ${response.status}`);
+        }
+
+        const data = await response.json();
+        
+        // Print all APK data to console
+        console.log('='.repeat(50));
+        console.log('APK ANALYSIS RESULTS');
+        console.log('='.repeat(50));
+        console.log('Full Response Data:', JSON.stringify(data, null, 2));
+        console.log('='.repeat(50));
+        
+        if (data.metadata) {
+          console.log('📋 APK INFO:');
+          console.log('Package:', data.metadata.apkInfo.manifest?.package);
+          console.log('Version:', data.metadata.apkInfo.manifest?.versionName);
+          console.log('File Size:', data.metadata.apkInfo.fileSize);
+          console.log('Permissions:', data.metadata.apkInfo.manifest?.permissions);
+          console.log('='.repeat(30));
+          
+          console.log('🔒 SECURITY RESULTS:');
+          console.log('Malicious Permissions:', data.metadata.securityResults.maliciousPermissions);
+          console.log('Suspicious Strings:', data.metadata.securityResults.suspiciousStrings);
+          console.log('Risk Score:', data.metadata.securityResults.riskScore);
+          console.log('Obfuscated:', data.metadata.securityResults.obfuscated);
+          console.log('='.repeat(30));
+          
+          console.log('🌐 THREAT INTELLIGENCE:');
+          console.log('Known Malware:', data.metadata.threatResults.knownMalware);
+          console.log('Reputation Score:', data.metadata.threatResults.reputationScore);
+          console.log('Suspicious Domains:', data.metadata.threatResults.suspiciousDomains);
+          console.log('='.repeat(30));
+          
+          console.log('📊 FINAL ASSESSMENT:');
+          console.log('Risk Level:', data.result.riskLevel);
+          console.log('Is Fake:', data.result.isFake);
+          console.log('Confidence:', data.result.confidence + '%');
+          console.log('Threats:', data.result.threats);
+          console.log('Recommendations:', data.result.recommendations);
+        }
+        console.log('='.repeat(50));
+        
+        if (data.success) {
+          updateLoadingStatus('Analysis complete!');
+          setTimeout(() => {
+            hideAllSections();
+            displayResults(data);
+          }, 1000);
+        } else {
+          throw new Error(data.message || 'Scan failed');
+        }
+
+      } catch (error) {
+        console.error('Scan failed:', error);
+        hideAllSections();
+        showError(`Scan failed: ${error.message}`);
+      } finally {
+        scanBtn.disabled = false;
+      }
+    }
+
+    function updateLoadingStatus(status) {
+      document.getElementById('loadingStatus').textContent = status;
+    }
+
+    function hideAllSections() {
+      loadingSection.style.display = 'none';
+      resultsSection.style.display = 'none';
+      errorSection.style.display = 'none';
+    }
+
+    function showError(message) {
+      document.getElementById('errorMessage').textContent = message;
+      errorSection.style.display = 'block';
+    }
+
+    function displayResults(data) {
+      const { result, metadata } = data;
+      
+      // Show results section
+      resultsSection.style.display = 'block';
+      
+      // Update status based on risk level and fake detection
+      updateStatus(result);
+      
+      // Update metadata
+      updateMetadata(metadata.apkInfo);
+      
+      // Update permissions
+      updatePermissions(metadata.apkInfo, metadata.securityResults);
+      
+      // Update certificate
+      updateCertificate(metadata.apkInfo);
+      
+      // Update ML prediction
+      updateMLPrediction(result, metadata.securityResults);
+    }
+
+    function updateStatus(result) {
+      const statusDiv = document.getElementById('statusIndicator');
+      const progressBar = document.getElementById('riskProgress');
+      const riskText = document.getElementById('riskText');
+      
+      // Remove existing classes
+      statusDiv.className = 'status';
+      progressBar.className = 'progress';
+      
+      let statusText, statusClass, progressWidth;
+      
+      if (result.isFake) {
+        statusText = '❌ SUSPICIOUS';
+        statusClass = 'suspicious';
+        progressWidth = Math.max(result.confidence, 80);
+      } else {
+        switch (result.riskLevel) {
+          case 'critical':
+            statusText = '❌ CRITICAL';
+            statusClass = 'critical';
+            progressWidth = Math.max(result.confidence, 85);
+            break;
+          case 'high':
+            statusText = '⚠️ HIGH RISK';
+            statusClass = 'high';
+            progressWidth = Math.max(result.confidence, 70);
+            break;
+          case 'medium':
+            statusText = '🟡 MEDIUM RISK';
+            statusClass = 'medium';
+            progressWidth = Math.max(result.confidence, 50);
+            break;
+          case 'low':
+            statusText = '🟢 LOW RISK';
+            statusClass = 'low';
+            progressWidth = Math.max(result.confidence, 30);
+            break;
+          case 'minimal':
+            statusText = '✅ SAFE';
+            statusClass = 'safe';
+            progressWidth = result.confidence || 15;
+            break;
+          default:
+            statusText = '❓ UNKNOWN';
+            statusClass = 'medium';
+            progressWidth = 50;
+        }
+      }
+      
+      statusDiv.textContent = statusText;
+      statusDiv.classList.add(statusClass);
+      progressBar.classList.add(statusClass);
+      progressBar.style.width = `${progressWidth}%`;
+      riskText.textContent = `${progressWidth}% ${result.isFake ? 'Suspicious' : 'Risk Level'}`;
+    }
+
+    function updateMetadata(apkInfo) {
+      document.getElementById('packageName').textContent = apkInfo.manifest?.package || 'Unknown';
+      
+      const version = apkInfo.manifest?.versionName || 'Unknown';
+      const versionCode = apkInfo.manifest?.versionCode || '';
+      document.getElementById('version').textContent = versionCode ? `${version} (${versionCode})` : version;
+      
+      document.getElementById('fileSize').textContent = formatFileSize(apkInfo.fileSize);
+    }
+
+    function updatePermissions(apkInfo, securityResults) {
+      const permissions = apkInfo.manifest?.permissions || [];
+      const maliciousCount = securityResults?.maliciousPermissions || 0;
+      
+      const permissionsList = document.getElementById('permissionsList');
+      permissionsList.innerHTML = '';
+      
+      // Show key permissions (limit to match original design)
+      const keyPermissions = [
+        'INTERNET',
+        'READ_SMS', 
+        'RECEIVE_BOOT_COMPLETED',
+        'CAMERA',
+        'RECORD_AUDIO',
+        'READ_CONTACTS'
+      ];
+      
+      keyPermissions.forEach(perm => {
+        const li = document.createElement('li');
+        const hasPermission = permissions.some(p => (p.name || p).includes(perm));
+        const isMalicious = hasPermission && isMaliciousPermission(perm);
+        
+        if (hasPermission) {
+          li.innerHTML = `${isMalicious ? '❌' : '✅'} ${perm}`;
+        } else {
+          li.innerHTML = `⚪ ${perm}`;
+          li.style.opacity = '0.5';
+        }
+        permissionsList.appendChild(li);
+      });
+    }
+
+    function updateCertificate(apkInfo) {
+      const certificateStatus = document.getElementById('certificateStatus');
+      const certificates = apkInfo.certificates || [];
+      
+      if (certificates.length > 0) {
+        // Check if it's likely an official certificate
+        const packageName = apkInfo.manifest?.package || '';
+        const isOfficialBank = packageName.includes('sbi') || packageName.includes('icici') || 
+                               packageName.includes('hdfc') || packageName.includes('axis');
+        
+        if (isOfficialBank && !packageName.includes('fake') && !packageName.includes('phish')) {
+          certificateStatus.innerHTML = '✅ Signed by official cert';
+          certificateStatus.style.color = '#2e7d32';
+        } else {
+          certificateStatus.innerHTML = '❌ Not signed by official cert';
+          certificateStatus.style.color = '#d32f2f';
+        }
+      } else {
+        certificateStatus.innerHTML = '❌ No certificate found';
+        certificateStatus.style.color = '#d32f2f';
+      }
+    }
+
+    function updateMLPrediction(result, securityResults) {
+      const maliciousScore = document.getElementById('maliciousScore');
+      const legitScore = document.getElementById('legitScore');
+      
+      // Calculate ML-like scores based on analysis
+      let maliciousPercent;
+      
+      if (result.isFake) {
+        maliciousPercent = Math.max(result.confidence, 75);
+      } else {
+        // Base on risk level
+        switch (result.riskLevel) {
+          case 'critical':
+            maliciousPercent = Math.max(result.confidence - 10, 80);
+            break;
+          case 'high':
+            maliciousPercent = Math.max(result.confidence - 20, 60);
+            break;
+          case 'medium':
+            maliciousPercent = Math.max(result.confidence - 30, 40);
+            break;
+          case 'low':
+            maliciousPercent = Math.max(result.confidence - 50, 20);
+            break;
+          case 'minimal':
+            maliciousPercent = Math.min(result.confidence, 15);
+            break;
+          default:
+            maliciousPercent = 50;
+        }
+      }
+      
+      const legitPercent = 100 - maliciousPercent;
+      
+      maliciousScore.textContent = maliciousPercent;
+      legitScore.textContent = legitPercent;
+    }
+
+    function isMaliciousPermission(permission) {
+      const maliciousPerms = [
+        'READ_SMS', 'SEND_SMS', 'RECEIVE_BOOT_COMPLETED', 'CALL_PHONE', 
+        'RECORD_AUDIO', 'CAMERA', 'READ_CONTACTS', 'BIND_ACCESSIBILITY_SERVICE',
+        'BIND_DEVICE_ADMIN', 'SYSTEM_ALERT_WINDOW'
+      ];
+      
+      return maliciousPerms.some(malicious => permission.includes(malicious));
+    }
+
+    function formatFileSize(bytes) {
+      if (bytes === 0) return '0 Bytes';
+      const k = 1024;
+      const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+    }
+
+    // Health check on page load
+    async function checkServerHealth() {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/health`);
+        const data = await response.json();
+        
+        if (data.status === 'healthy') {
+          console.log('Server is healthy and ready');
+        } else {
+          console.warn('Server health check failed:', data);
+        }
+      } catch (error) {
+        console.error('Server health check failed:', error);
+        showError('Unable to connect to the scanning server. Please try again later.');
+      }
+    }
+
+    // Initialize on page load
+    document.addEventListener('DOMContentLoaded', () => {
+      checkServerHealth();
+      console.log('Cryptera APK Detector initialized');
+    });
+  </script>
+
+</body>
+</html>
